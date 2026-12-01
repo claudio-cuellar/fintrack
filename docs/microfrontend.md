@@ -36,7 +36,7 @@ The Vercel project for the web frontend must use `apps/shell` as its Root Direct
 
 ## Runtime manifest
 
-The Shell loads `apps/shell/src/assets/mfe.manifest.json` at startup. It then optionally loads the untracked file `apps/shell/src/assets/mfe.manifest.local.json` and merges only its remote definitions.
+The Shell loads `apps/shell/src/assets/mfe.manifest.json` at startup. The checked-in manifest keeps Expenses disabled until its production URL is configured. Local development can optionally load the untracked file `apps/shell/src/assets/mfe.manifest.local.json` and merge its remote definitions.
 
 Create a local override with:
 
@@ -45,7 +45,7 @@ cp apps/shell/src/assets/mfe.manifest.local.example.json \
   apps/shell/src/assets/mfe.manifest.local.json
 ```
 
-A production deployment should replace the checked-in development URL with the deployed remote URL from `mfe.manifest.production.example.json`, for example:
+A production deployment should replace the checked-in development URL with the deployed remote URL from `mfe.manifest.production.example.json` and set `enabled` to `true`, for example:
 
 ```json
 {
