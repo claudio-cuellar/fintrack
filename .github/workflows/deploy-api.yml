@@ -1,0 +1,90 @@
+name: Deploy API (Render + Supabase)
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'apps/api/**'
+      - 'pnpm-lock.yaml'
+      - 'pnpm-workspace.yaml'
+      - '.github/workflows/deploy-api.yml'
+  workflow_dispatch: {}
+
+concurrency:
+  group: deploy-api-${{ github.ref }}
+  cancel-in-progress: false # never cancel a mid-flight DB migration
+
+jobs:
+  build-and-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.10.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm --filter @fintrack/api prisma:generate
+        env:
+          DATABASE_URL: postgresql://user:pass@localhost:5432/db
+
+      - name: Lint
+        run: pnpm --filter @fintrack/api lint
+
+      - name: Typecheck
+        run: pnpm --filter @fintrack/api typecheck
+
+      - name: Test
+        run: pnpm --filter @fintrack/api test
+
+      - name: Build
+        run: pnpm --filter @fintrack/api build
+
+  migrate:
+    needs: build-and-test
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: pnpm/action-setup@v4
+        with:
+          version: 10.10.0
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Generate Prisma Client
+        run: pnpm --filter @fintrack/api prisma:generate
+        env:
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+
+      - name: Run Prisma migrations against Supabase
+        run: pnpm --filter @fintrack/api prisma:migrate
+        env:
+          # Use Supabase's DIRECT connection string (port 5432), not the
+          # pgbouncer pooler (6543) — migrations need session-level advisory
+          # locks that transaction pooling breaks.
+          DATABASE_URL: ${{ secrets.SUPABASE_DATABASE_URL }}
+
+  deploy:
+    needs: migrate
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - name: Trigger Render deploy
+        run: curl -f -X POST "${{ secrets.RENDER_DEPLOY_HOOK_URL }}"

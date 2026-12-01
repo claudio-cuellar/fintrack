@@ -32,6 +32,8 @@ The Shell runs on port 4200. Expenses runs on port 4201.
 
 Both Angular applications explicitly attach `proxy.conf.json` to their underlying development-server target. Requests to `/api/**` are forwarded to `http://localhost:3000` without rewriting the path, so `/api/v1/...` reaches the NestJS API unchanged. The composed `pnpm dev`/`pnpm dev:local` command starts the API together with the frontend processes; running only `pnpm dev:shell` or `pnpm dev:expenses` requires an API already running on port 3000.
 
+The Vercel project for the web frontend must use `apps/shell` as its Root Directory. The GitHub Actions deployment workflow builds and deploys this package; `apps/web` is a former app path and is no longer tracked. No environment file configures this Vercel setting.
+
 ## Runtime manifest
 
 The Shell loads `apps/shell/src/assets/mfe.manifest.json` at startup. It then optionally loads the untracked file `apps/shell/src/assets/mfe.manifest.local.json` and merges only its remote definitions.
