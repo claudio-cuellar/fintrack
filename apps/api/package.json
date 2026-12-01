@@ -3,10 +3,12 @@
   "version": "0.1.0",
   "private": true,
   "scripts": {
+    "prebuild": "pnpm prisma:generate",
     "build": "nest build",
     "start": "node dist/src/main.js",
     "dev": "nest start --watch",
     "lint": "eslint \"src/**/*.ts\"",
+    "pretypecheck": "pnpm prisma:generate",
     "typecheck": "tsc --noEmit",
     "test": "jest --runInBand",
     "test:watch": "jest --watch",
