@@ -30,7 +30,14 @@ pnpm test
 
 The Shell runs on port 4200. Expenses runs on port 4201.
 
-Both Angular applications explicitly attach `proxy.conf.json` to their underlying development-server target. Requests to `/api/**` are forwarded to `http://localhost:3000` without rewriting the path, so `/api/v1/...` reaches the NestJS API unchanged. The composed `pnpm dev`/`pnpm dev:local` command starts the API together with the frontend processes; running only `pnpm dev:shell` or `pnpm dev:expenses` requires an API already running on port 3000.
+Both Angular applications use `tools/api-proxy.cjs` for development-server API proxying. By default, `/api/**` is forwarded to `http://localhost:3000` without rewriting the path, so `/api/v1/...` reaches the local NestJS API unchanged. To use a different backend in frontend development, set `FINTRACK_API_BASE_URL` to its `/api/v1` URL:
+
+```bash
+FINTRACK_API_BASE_URL=https://fintrack-z8an.onrender.com/api/v1 pnpm dev:shell
+FINTRACK_API_BASE_URL=https://fintrack-z8an.onrender.com/api/v1 pnpm dev:expenses
+```
+
+This setting only affects `ng serve`; production builds continue to use the same-origin `/api/v1` path. The composed `pnpm dev`/`pnpm dev:local` command starts the API together with the frontend processes; running only `pnpm dev:shell` or `pnpm dev:expenses` requires an API to be available at the configured URL.
 
 The Vercel project for the web frontend must use `apps/shell` as its Root Directory. The GitHub Actions deployment workflow builds and deploys this package; `apps/web` is a former app path and is no longer tracked. No environment file configures this Vercel setting.
 
